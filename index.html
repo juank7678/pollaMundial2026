@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Polla Mundial 2026</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    * { font-family: 'Inter', sans-serif; }
+    .gradient-bg {
+        background: linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%);
+    }
+    .tab-active {
+        border-bottom: 3px solid #10b981;
+        color: #059669;
+        font-weight: 600;
+    }
+    .card-hover {
+        transition: all 0.3s ease;
+    }
+    .card-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    .score-input {
+        width: 3rem;
+        text-align: center;
+    }
+    .fade-in {
+        animation: fadeIn 0.3s ease-in;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .loader {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #10b981;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    input[type="number"] {
+        -moz-appearance: textfield;
+    }
+</style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+<div id="app">
+    <!-- Login Modal -->
+    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 fade-in">
+            <div class="text-center mb-6">
+                <div class="gradient-bg w-20 h-20 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <i class="fa-solid fa-trophy text-white text-3xl"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold text-gray-900 mb-2">Polla Mundial 2026</h1>
+                <p class="text-gray-600">USA • México • Canadá</p>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Tu nombre o apodo</label>
+                    <input type="text" id="nicknameInput" 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+                           placeholder="Ej: Juan2026" maxlength="30">
+                    <p class="text-xs text-gray-500 mt-1">Debe ser único. Si ya existe, cargaremos tus predicciones.</p>
+                </div>
+                <button id="loginBtn"
+                        class="w-full gradient-bg text-white font-semibold py-3 rounded-lg hover:opacity-90 transition disabled:opacity-50">
+                    Ingresar a la Polla
+                </button>
+                <div id="loginError" class="text-red-500 text-sm text-center hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="hidden">
+        <!-- Header -->
+        <header class="gradient-bg text-white shadow-lg sticky top-0 z-40">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center py-4">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-futbol text-3xl"></i>
+                        <div>
+                            <h1 class="text-xl sm:text-2xl font-bold">Polla Mundial 2026</h1>
+                            <p class="text-xs sm:text-sm opacity-90">Bienvenido, <span id="userName" class="font-semibold"></span></p>
+                        </div>
+                    <div class="flex items-center gap-4">
+                        <div class="text-right hidden sm:block">
+                            <p class="text-xs opacity-90">Tus puntos</p>
+                            <p class="text-2xl font-bold" id="userPoints">0</p>
+                        </div>
+                        <button id="logoutBtn" class="bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg transition">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Tabs -->
+        <div class="bg-white border-b sticky top-[72px] z-30 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex gap-1 overflow-x-auto" id="tabs">
+                    <button data-tab="clasificados" class="tab-btn tab-active px-4 py-3 whitespace-nowrap text-sm sm:text-base">
+                        <i class="fa-solid fa-users mr-2"></i>Clasificados
+                    </button>
+                    <button data-tab="predicciones" class="tab-btn px-4 py-3 whitespace-nowrap text-sm sm:text-base">
+                        <i class="fa-solid fa-star mr-2"></i>Predicciones
+                    </button>
+                    <button data-tab="grupos" class="tab-btn px-4 py-3 whitespace-nowrap text-sm sm:text-base">
+                        <i class="fa-solid fa-layer-group mr-2"></i>Fase Grupos
+                    </button>
+                    <button data-tab="eliminatorias" class="tab-btn px-4 py-3 whitespace-nowrap text-sm sm:text-base">
+                        <i class="fa-solid fa-sitemap mr-2"></i>Eliminatorias
+                    </button>
+                    <button data-tab="ranking" class="tab-btn px-4 py-3 whitespace-nowrap text-sm sm:text-base">
+                        <i class="fa-solid fa-ranking-star mr-2"></i>Ranking
+                    </button>
+                    <button data-tab="admin" id="adminTab" class="tab-btn px-4 py-3 whitespace-nowrap text-sm sm:text-base hidden">
+                        <i class="fa-solid fa-lock mr-2"></i>Admin
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <!-- Loading -->
+            <div id="loadingData" class="flex justify-center items-center py-20 hidden">
+                <div class="loader"></div>
+            </div>
+
+            <!-- Tab: Clasificados Grupos -->
+            <div id="tab-clasificados" class="tab-content">
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 rounded">
+                    <p class="text-sm text-blue-800"><i class="fa-solid fa-circle-info mr-2"></i><strong>Sistema de puntos:</strong> 4 pts por cada equipo que aciertes en pasar de grupo (1ro o 2do). Máximo 96 pts.</p>
+                </div>
+                <div id="clasificadosContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+            </div>
+
+            <!-- Tab: Predicciones -->
+            <div id="tab-predicciones" class="tab-content hidden">
+                <div class="bg-emerald-50 border-l-4 border-emerald-500 p-4 mb-6 rounded">
+                    <p class="text-sm text-emerald-800"><i class="fa-solid fa-circle-info mr-2"></i><strong>Puntos:</strong> Campeón 10 pts, Finalistas 5 pts c/u, Tercero 5 pts, Goleador 8 pts, Equipo +Goles 5 pts, Equipo -Goles 5 pts</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-md p-6 space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Campeón del Mundo</label>
+                            <select id="predCampeon" class="pred-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                                <option value="">Seleccionar equipo...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Subcampeón</label>
+                            <select id="predSubcampeon" class="pred-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                                <option value="">Seleccionar equipo...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Tercer Lugar</label>
+                            <select id="predTercero" class="pred-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                                <option value="">Seleccionar equipo...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Goleador del Mundial</label>
+                            <input type="text" id="predGoleador" placeholder="Ej: Mbappe" 
+                                   class="pred-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Equipo con más goles</label>
+                            <select id="predMasGoles" class="pred-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                                <option value="">Seleccionar equipo...</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Equipo con menos goles</label>
+                            <select id="predMenosGoles" class="pred-input w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                                <option value="">Seleccionar equipo...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="saveStatus" class="text-center text-sm text-emerald-600 hidden">
+                        <i class="fa-solid fa-check-circle mr-1"></i>Guardado automático
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Fase Grupos -->
+            <div id="tab-grupos" class="tab-content hidden">
+                <div class="bg-amber-50 border-l-4 border-amber-500 p-4 mb-6 rounded">
+                    <p class="text-sm text-amber-800"><i class="fa-solid fa-circle-info mr-2"></i><strong>Puntos por partido:</strong> 3 pts acertar ganador/empate + 2 pts marcador exacto + 1 pt goles de cada equipo = 7 pts máximo. 48 partidos total.</p>
+                </div>
+                <div id="gruposContainer" class="space-y-6"></div>
+            </div>
+
+            <!-- Tab: Eliminatorias -->
+            <div id="tab-eliminatorias" class="tab-content hidden">
+                <div class="bg-purple-50 border-l-4 border-purple-500 p-4 mb-6 rounded">
+                    <p class="text-sm text-purple-800"><i class="fa-solid fa-circle-info mr-2"></i><strong>Puntos:</strong> 5 pts acertar quien avanza + 3 pts resultado 90min + 3 pts marcador exacto + 2 pts acertar penales</p>
+                </div>
+                <div id="eliminatoriasContainer" class="space-y-8">
+                    <div class="bg-white rounded-xl shadow-md p-6">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4">Dieciseisavos de Final</h3>
+                        <div id="bracket-dieci" class="space-y-3"></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-md p-6">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4">Octavos de Final</h3>
+                        <div id="bracket-octavos" class="space-y-3"></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-md p-6">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4">Cuartos de Final</h3>
+                        <div id="bracket-cuartos" class="space-y-3"></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-md p-6">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4">Semifinales</h3>
+                        <div id="bracket-semis" class="space-y-3"></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-md p-6">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4">Final y 3er Lugar</h3>
+                        <div id="bracket-final" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Ranking -->
+            <div id="tab-ranking" class="tab-content hidden">
+                <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                    <div class="gradient-bg text-white px-6 py-4">
+                        <h2 class="text-xl font-bold"><i class="fa-solid fa-trophy mr-2"></i>Tabla de Posiciones en Vivo</h2>
+                    </div>
+                    <div id="rankingContainer" class="divide-y divide-gray-200"></div>
+                </div>
+            </div>
+
+            <!-- Tab: Admin -->
+            <div id="tab-admin" class="tab-content hidden">
+                <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded">
+                    <p class="text-sm text-red-800"><i class="fa-solid fa-shield-halved mr-2"></i><strong>Panel Admin:</strong> Solo visible con ?admin=true. Ingresa resultados reales para calcular puntos.</p>
+                </div>
+                <div class="bg-white rounded-xl shadow-md p-6 space-y-6">
+                    <h3 class="text-lg font-bold text-gray-900">Ingresar Resultados Reales</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Fase</label>
+                            <select id="adminFase" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                <option value="grupos">Fase de Grupos</option>
+                                <option value="dieci">Dieciseisavos</option>
+                                <option value="octavos">Octavos</option>
+                                <option value="cuartos">Cuartos</option>
+                                <option value="semis">Semifinales</option>
+                                <option value="final">Final/3er Lugar</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Seleccionar Partido</label>
+                            <select id="adminPartido" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                <option value="">Seleccionar...</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="adminMatchForm" class="hidden space-y-4 border-t pt-4">
+                        <div class="flex items-center justify-center gap-4">
+                            <div class="text-center flex-1">
+                                <p id="adminEquipo1" class="font-semibold text-lg mb-2"></p>
+                                <input type="number" id="adminGoles1" min="0" class="score-input w-16 px-2 py-2 border-2 border-gray-300 rounded-lg text-center text-xl font-bold">
+                            </div>
+                            <span class="text-2xl font-bold text-gray-400">vs</span>
+                            <div class="text-center flex-1">
+                                <p id="adminEquipo2" class="font-semibold text-lg mb-2"></p>
+                                <input type="number" id="adminGoles2" min="0" class="score-input w-16 px-2 py-2 border-2 border-gray-300 rounded-lg text-center text-xl font-bold">
+                            </div>
+                        </div>
+                        <div id="adminPenales" class="hidden">
+                            <label class="block text-sm font-semibold text-gray-700 mb-2 text-center">Penales (si hubo)</label>
+                            <div class="flex items-center justify-center gap-4">
+                                <input type="number" id="adminPenal1" min="0" placeholder="0" class="score-input w-16 px-2 py-2 border-2 border-gray-300 rounded-lg text-center">
+                                <span>-</span>
+                                <input type="number" id="adminPenal2" min="0" placeholder="0" class="score-input w-16 px-2 py-2 border-2 border-gray-300 rounded-lg text-center">
+                            </div>
+                        </div>
+                        <button id="saveResultBtn" class="w-full bg-red-600 text-white font-semibold py-3 rounded-lg hover:bg-red-700 transition">
+                            <i class="fa-solid fa-database mr-2"></i>Guardar Resultado y Recalcular Puntos
+                        </button>
+                    </div>
+                    <hr>
+                    <button id="recalcBtn" class="w-full bg-gray-800 text-white font-semibold py-3 rounded-lg hover:bg-gray-900 transition">
+                        <i class="fa-solid fa-calculator mr-2"></i>Recalcular Puntos de Todos los Participantes
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script type="module">
+// Supabase Config con ESM v2
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/+esm';
+
+const SUPABASE_URL = 'https://pmeaabhnixyjghgjqxwe.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtZWFhYmhuaXh5amdoZ2pxeHdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA3NzM0NTgsImV4cCI6MjA5NjM0OTQ1OH0.f1s31NL-xGzCLNvYuzVNlU03GZRG0ezo-SZssvRrLYA';
+const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let currentUser = null;
+let userData = null;
+let allMatches = [];
+let allResults = [];
+let isAdmin = false;
+let saveTimeout = null;
+
+// 48 equipos del Mundial 2026
+const EQUIPOS = [
+    'Argentina', 'Brasil', 'Uruguay', 'Colombia', 'Ecuador', 'Perú', 'Chile', 'Paraguay',
+    'México', 'Estados Unidos', 'Canadá', 'Costa Rica', 'Panamá', 'Jamaica',
+    'Francia', 'Inglaterra', 'España', 'Alemania', 'Italia', 'Portugal', 'Países Bajos', 'Bélgica',
+    'Croacia', 'Suiza', 'Dinamarca', 'Suecia', 'Polonia', 'Serbia', 'Austria', 'República Checa',
+    'Japón', 'Corea del Sur', 'Irán', 'Arabia Saudita', 'Australia', 'Qatar',
+    'Marruecos', 'Senegal', 'Nigeria', 'Camerún', 'Ghana', 'Túnez', 'Argelia', 'Egipto',
+    'Nueva Zelanda', 'Sudáfrica', 'Mali', 'Angola'
+];
+
+// Grupos A-L, 4 equipos c/u
+const GRUPOS = {
+    'A': ['México', 'Italia', 'Japón', 'Nueva Zelanda'],
+    'B': ['Francia', 'Nigeria', 'Uruguay', 'Corea del Sur'],
+    'C': ['Brasil', 'Egipto', 'Croacia', 'Jamaica'],
+    'D': ['Argentina', 'Dinamarca', 'Arabia Saudita', 'Camerún'],
+    'E': ['Inglaterra', 'Ecuador', 'Senegal', 'Qatar'],
+    'F': ['España', 'Estados Unidos', 'Ghana', 'Irán'],
+    'G': ['Alemania', 'Colombia', 'Túnez', 'Australia'],
+    'H': ['Portugal', 'Canadá', 'Marruecos', 'Serbia'],
+    'I': ['Países Bajos', 'Chile', 'Argelia', 'República Checa'],
+    'J': ['Bélgica', 'Perú', 'Suecia', 'Angola'],
+    'K': ['Suiza', 'Costa Rica', 'Polonia', 'Mali'],
+    'L': ['Austria', 'Paraguay', 'Panamá', 'Sudáfrica']
+};
+
+// Generar 48 partidos de grupos
+function generateGroupMatches() {
+    const matches = [];
+    let id = 1;
+    Object.keys(GRUPOS).forEach(grupo => {
+        const teams = GRUPOS[grupo];
+        matches.push({ id: id++, grupo, equipo1: teams[0], equipo2: teams[1], fase: 'grupos', fecha: `2026-06-11` });
+        matches.push({ id: id++, grupo, equipo1: teams[2], equipo2: teams[3], fase: 'grupos', fecha: `2026-06-11` });
+        matches.push({ id: id++, grupo, equipo1: teams[0], equipo2: teams[2], fase: 'grupos', fecha: `2026-06-15` });
+        matches.push({ id: id++, grupo, equipo1: teams[1], equipo2: teams[3], fase: 'grupos', fecha: `2026-06-15` });
+        matches.push({ id: id++, grupo, equipo1: teams[0], equipo2: teams[3], fase: 'grupos', fecha: `2026-06-19` });
+        matches.push({ id: id++, grupo, equipo1: teams[1], equipo2: teams[2], fase: 'grupos', fecha: `2026-06-19` });
+    });
+    return matches;
+}
+
+allMatches = generateGroupMatches();
+
+// Admin check
+const urlParams = new URLSearchParams(window.location.search);
+isAdmin = urlParams.get('admin') === 'true';
+
+// Event listeners
+document.getElementById('loginBtn').addEventListener('click', loginUser);
+document.getElementById('logoutBtn').addEventListener('click', logout);
+document.getElementById('adminFase').addEventListener('change', updateAdminPartidos);
+document.getElementById('adminPartido').addEventListener('change', loadAdminMatch);
+document.getElementById('saveResultBtn').addEventListener('click', saveResultadoReal);
+document.getElementById('recalcBtn').addEventListener('click', recalcularTodos);
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => switchTab(e.target.closest('.tab-btn').dataset.tab));
+});
+
+document.querySelectorAll('.pred-input').forEach(input => {
+    input.addEventListener('change', autoSavePredicciones);
+    input.addEventListener('blur', autoSavePredicciones);
+});
+
+async function loginUser() {
+    const nickname = document.getElementById('nicknameInput').value.trim();
+    const errorDiv = document.getElementById('loginError');
+    const btn = document.getElementById('loginBtn');
+    
+    if (nickname.length < 3) {
+        errorDiv.textContent = 'El nombre debe tener al menos 3 caracteres';
+        errorDiv.classList.remove('hidden');
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i>Cargando...';
+    errorDiv.classList.add('hidden');
+
+    try {
+        // Buscar usuario existente
+        const { data: existing, error: searchError } = await supabaseClient
+            .from('participantes')
+            .select('*')
+            .eq('nombre', nickname)
+            .maybeSingle();
+
+        if (searchError) {
+            console.error('Search error:', searchError);
+            throw searchError;
+        }
+
+        if (existing) {
+            currentUser = existing;
+        } else {
+            // Crear nuevo usuario con todas las columnas incluyendo clasificados
+            const { data: newUser, error: insertError } = await supabaseClient
+                .from('participantes')
+                .insert([{
+                    nombre: nickname,
+                    predicciones: {},
+                    clasificados: {},
+                    marcadores_grupos: {},
+                    marcadores_eliminatorias: {},
+                    puntos_total: 0
+                }])
+                .select()
+                .single();
+            
+            if (insertError) {
+                console.error('Insert error:', insertError);
+                throw insertError;
+            }
+            currentUser = newUser;
+        }
+
+        userData = currentUser;
+        localStorage.setItem('polla2026_user', nickname);
+        document.getElementById('userName').textContent = nickname;
+        document.getElementById('userPoints').textContent = currentUser.puntos_total || 0;
+        document.getElementById('loginModal').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        
+        if (isAdmin) {
+            document.getElementById('adminTab').classList.remove('hidden');
+        }
+        
+        await initApp();
+        subscribeToRealtime();
+    } catch (error) {
+        console.error('Login error:', error);
+        errorDiv.textContent = `Error: ${error.message || 'Verifica que la tabla tenga la columna clasificados'}`;
+        errorDiv.classList.remove('hidden');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Ingresar a la Polla';
+    }
+}
+
+async function initApp() {
+    document.getElementById('loadingData').classList.remove('hidden');
+    await loadResultadosReales();
+    await Promise.all([
+        renderClasificados(),
+        renderPredicciones(),
+        renderGrupos(),
+        renderEliminatorias(),
+        renderRanking()
+    ]);
+    updateAdminPartidos();
+    document.getElementById('loadingData').classList.add('hidden');
+}
+
+async function loadResultadosReales() {
+    const { data, error } = await supabaseClient.from('resultados_reales').select('*');
+    if (!error) allResults = data || [];
+}
+
+function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('tab-active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.add('hidden'));
+    
+    document.querySelector(`[data-tab="${tab}"]`).classList.add('tab-active');
+    document.getElementById(`tab-${tab}`).classList.remove('hidden');
+}
+
+function logout() {
+    currentUser = null;
+    userData = null;
+    localStorage.removeItem('polla2026_user');
+    document.getElementById('mainApp').classList.add('hidden');
+    document.getElementById('loginModal').classList.remove('hidden');
+    document.getElementById('nicknameInput').value = '';
+}
+
+function showSaveStatus() {
+    const status = document.getElementById('saveStatus');
+    status.classList.remove('hidden');
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => status.classList.add('hidden'), 2000);
+}
+
+// TAB 1: CLASIFICADOS - 12 grupos, 2 selects, 4pts c/u
+function renderClasificados() {
+    const container = document.getElementById('clasificadosContainer');
+    container.innerHTML = '';
+    
+    Object.keys(GRUPOS).forEach(grupo => {
+        const teams = GRUPOS[grupo];
+        const saved = userData.clasificados?.[grupo] || {};
+        
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-xl shadow-md p-6 card-hover';
+        card.innerHTML = `
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold text-gray-900">Grupo ${grupo}</h3>
+                <span class="text-xs bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full font-semibold">4 pts c/u</span>
+            </div>
+            <div class="space-y-2 mb-4">
+                ${teams.map(team => `
+                    <div class="flex items-center gap-3 p-2 bg-gray-50 rounded-lg">
+                        <div class="w-8 h-8 bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                            ${team.substring(0, 2).toUpperCase()}
+                        </div>
+                        <span class="flex-1 font-medium text-gray-800 text-sm">${team}</span>
+                    </div>
+                `).join('')}
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">1er Lugar</label>
+                    <select data-grupo="${grupo}" data-puesto="primero"
+                            class="clasi-select w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
+                        <option value="">Seleccionar...</option>
+                        ${teams.map(t => `<option value="${t}" ${saved.primero === t ? 'selected' : ''}>${t}</option>`).join('')}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 mb-1">2do Lugar</label>
+                    <select data-grupo="${grupo}" data-puesto="segundo"
+                            class="clasi-select w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
+                        <option value="">Seleccionar...</option>
+                        ${teams.map(t => `<option value="${t}" ${saved.segundo === t ? 'selected' : ''}>${t}</option>`).join('')}
+                    </select>
+                </div>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+    
+    document.querySelectorAll('.clasi-select').forEach(select => {
+        select.addEventListener('change', (e) => {
+            saveClasificado(e.target.dataset.grupo, e.target.dataset.puesto, e.target.value);
+        });
+    });
+}
+
+async function saveClasificado(grupo, puesto, equipo) {
+    if (!userData.clasificados) userData.clasificados = {};
+    if (!userData.clasificados[grupo]) userData.clasificados[grupo] = {};
+    
+    if (equipo) {
+        userData.clasificados[grupo][puesto] = equipo;
+    } else {
+        delete userData.clasificados[grupo][puesto];
+    }
+    
+    const { error } = await supabaseClient.from('participantes').update({ clasificados: userData.clasificados }).eq('id', userData.id);
+    if (error) console.error('Error saving clasificados:', error);
+    showSaveStatus();
+    renderEliminatorias();
+}
+
+// TAB 2: PREDICCIONES - finalistas, campeón, tercero, goleador, +/- goles
+function renderPredicciones() {
+    const equipos = [...EQUIPOS].sort();
+    const selects = ['predCampeon', 'predSubcampeon', 'predTercero', 'predMasGoles', 'predMenosGoles'];
+    
+    selects.forEach(id => {
+        const select = document.getElementById(id);
+        select.innerHTML = '<option value="">Seleccionar equipo...</option>';
+        equipos.forEach(equipo => {
+            select.innerHTML += `<option value="${equipo}">${equipo}</option>`;
+        });
+    });
+    
+    if (userData.predicciones) {
+        document.getElementById('predCampeon').value = userData.predicciones.campeon || '';
+        document.getElementById('predSubcampeon').value = userData.predicciones.subcampeon || '';
+        document.getElementById('predTercero').value = userData.predicciones.tercero || '';
+        document.getElementById('predGoleador').value = userData.predicciones.goleador || '';
+        document.getElementById('predMasGoles').value = userData.predicciones.masGoles || '';
+        document.getElementById('predMenosGoles').value = userData.predicciones.menosGoles || '';
+    }
+}
+
+async function autoSavePredicciones() {
+    userData.predicciones = {
+        campeon: document.getElementById('predCampeon').value,
+        subcampeon: document.getElementById('predSubcampeon').value,
+        tercero: document.getElementById('predTercero').value,
+        goleador: document.getElementById('predGoleador').value,
+        masGoles: document.getElementById('predMasGoles').value,
+        menosGoles: document.getElementById('predMenosGoles').value
+    };
+    
+    await supabaseClient.from('participantes').update({ predicciones: userData.predicciones }).eq('id', userData.id);
+    showSaveStatus();
+}
+
+// TAB 3: FASE GRUPOS - 48 partidos, inputs marcador, puntos 3+2+1
+function renderGrupos() {
+    const container = document.getElementById('gruposContainer');
+    container.innerHTML = '';
+    
+    Object.keys(GRUPOS).forEach(grupo => {
+        const matches = allMatches.filter(m => m.grupo === grupo);
+        
+        const groupDiv = document.createElement('div');
+        groupDiv.className = 'bg-white rounded-xl shadow-md overflow-hidden';
+        groupDiv.innerHTML = `
+            <div class="gradient-bg text-white px-6 py-3">
+                <h3 class="text-lg font-bold">Grupo ${grupo}</h3>
+            </div>
+            <div class="divide-y divide-gray-200">
+                ${matches.map(match => {
+                    const saved = userData.marcadores_grupos?.[match.id] || {};
+                    const result = allResults.find(r => r.match_id === match.id);
+                    return `
+                        <div class="p-4 hover:bg-gray-50 transition">
+                            <div class="flex items-center justify-between gap-4">
+                                <div class="flex-1 text-right">
+                                    <p class="font-semibold text-gray-900 text-sm sm:text-base">${match.equipo1}</p>
+                                    ${result ? `<p class="text-xs text-emerald-600 font-bold">${result.goles1}</p>` : ''}
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <input type="number" min="0" value="${saved.goles1 ?? ''}" 
+                                           data-match="${match.id}" data-campo="goles1"
+                                           class="grupo-input score-input px-2 py-2 border-2 border-gray-300 rounded-lg text-center font-bold text-lg focus:ring-2 focus:ring-emerald-500">
+                                    <span class="text-xl font-bold text-gray-400">-</span>
+                                    <input type="number" min="0" value="${saved.goles2 ?? ''}"
+                                           data-match="${match.id}" data-campo="goles2"
+                                           class="grupo-input score-input px-2 py-2 border-2 border-gray-300 rounded-lg text-center font-bold text-lg focus:ring-2 focus:ring-emerald-500">
+                                </div>
+                                <div class="flex-1 text-left">
+                                    <p class="font-semibold text-gray-900 text-sm sm:text-base">${match.equipo2}</p>
+                                    ${result ? `<p class="text-xs text-emerald-600 font-bold">${result.goles2}</p>` : ''}
+                                </div>
+                            </div>
+                            <p class="text-xs text-gray-500 text-center mt-2">${match.fecha}</p>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        `;
+        container.appendChild(groupDiv);
+    });
+    
+    document.querySelectorAll('.grupo-input').forEach(input => {
+        input.addEventListener('change', (e) => {
+            saveMarcadorGrupo(e.target.dataset.match, e.target.dataset.campo, e.target.value);
+        });
+    });
+}
+
+async function saveMarcadorGrupo(matchId, campo, valor) {
+    if (!userData.marcadores_grupos) userData.marcadores_grupos = {};
+    if (!userData.marcadores_grupos[matchId]) userData.marcadores_grupos[matchId] = {};
+    
+    userData.marcadores_grupos[matchId][campo] = valor === '' ? null : parseInt(valor);
+    await supabaseClient.from('participantes').update({ marcadores_grupos: userData.marcadores_grupos }).eq('id', userData.id);
+    showSaveStatus();
+}
+
+// TAB 4: ELIMINATORIAS - bracket dinámico, puntos 5+3+3+2
+function renderEliminatorias() {
+    const bracketData = generateBracketFromGroups();
+    
+    renderBracketPhase('bracket-dieci', bracketData.dieci16, 'dieci');
+    renderBracketPhase('bracket-octavos', bracketData.octavos, 'octavos');
+    renderBracketPhase('bracket-cuartos', bracketData.cuartos, 'cuartos');
+    renderBracketPhase('bracket-semis', bracketData.semis, 'semis');
+    renderBracketPhase('bracket-final', bracketData.final, 'final');
+}
+
+function generateBracketFromGroups() {
+    const clasi = userData.clasificados || {};
+    const teams = [];
+    
+    Object.keys(GRUPOS).forEach(grupo => {
+        if (clasi[grupo]?.primero) teams.push({ equipo: clasi[grupo].primero, grupo, pos: 1 });
+        if (clasi[grupo]?.segundo) teams.push({ equipo: clasi[grupo].segundo, grupo, pos: 2 });
+    });
+    
+    const dieci16 = [];
+    let matchId = 100;
+    for (let i = 0; i < 16; i++) {
+        const team1 = teams[i * 2] || { equipo: 'TBD', grupo: '', pos: 0 };
+        const team2 = teams[i * 2 + 1] || { equipo: 'TBD', grupo: '', pos: 0 };
+        dieci16.push({ id: matchId++, equipo1: team1.equipo, equipo2: team2.equipo, fase: 'dieci' });
+    }
+    
+    return {
+        dieci16,
+        octavos: generateEmptyPhase(200, 8),
+        cuartos: generateEmptyPhase(300, 4),
+        semis: generateEmptyPhase(400, 2),
+        final: generateEmptyPhase(500, 2)
+    };
+}
+
+function generateEmptyPhase(startId, count) {
+    const matches = [];
+    for (let i = 0; i < count; i++) {
+        matches.push({ id: startId + i, equipo1: 'TBD', equipo2: 'TBD', fase: 'elim' });
+    }
+    return matches;
+}
+
+function renderBracketPhase(containerId, matches, fase) {
+    const container = document.getElementById(containerId);
+    if (!matches || matches.length === 0) {
+        container.innerHTML = '<p class="text-gray-500 text-sm">Completa tus clasificados primero</p>';
+        return;
+    }
+    
+    container.innerHTML = matches.map(match => {
+        const saved = userData.marcadores_eliminatorias?.[match.id] || {};
+        const result = allResults.find(r => r.match_id === match.id);
+        
+        return `
+            <div class="p-4 bg-gray-50 rounded-lg">
+                <div class="flex items-center justify-between gap-4 mb-2">
+                    <div class="flex-1 text-right">
+                        <p class="font-semibold text-gray-900 text-sm">${match.equipo1}</p>
+                        ${result ? `<p class="text-xs text-emerald-600">${result.goles1}</p>` : ''}
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="number" min="0" value="${saved.goles1 ?? ''}" 
+                               data-match="${match.id}" data-campo="goles1"
+                               ${match.equipo1 === 'TBD' ? 'disabled' : ''}
+                               class="elim-input score-input px-2 py-1 border-2 border-gray-300 rounded text-center font-bold focus:ring-2 focus:ring-purple-500">
+                        <span class="text-gray-400">-</span>
+                        <input type="number" min="0" value="${saved.goles2 ?? ''}"
+                               data-match="${match.id}" data-campo="goles2"
+                               ${match.equipo2 === 'TBD' ? 'disabled' : ''}
+                               class="elim-input score-input px-2 py-1 border-2 border-gray-300 rounded text-center font-bold focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div class="flex-1 text-left">
+                        <p class="font-semibold text-gray-900 text-sm">${match.equipo2}</p>
+                        ${result ? `<p class="text-xs text-emerald-600">${result.goles2}</p>` : ''}
+                    </div>
+                </div>
+                ${match.equipo1 !== 'TBD' && match.equipo2 !== 'TBD' ? `
+                <div class="flex items-center justify-center gap-2 text-xs">
+                    <span class="text-gray-600">Penales:</span>
+                    <input type="number" min="0" value="${saved.penales1 ?? ''}" 
+                           data-match="${match.id}" data-campo="penales1"
+                           class="elim-input w-12 px-1 py-1 border border-gray-300 rounded text-center">
+                    <span>-</span>
+                    <input type="number" min="0" value="${saved.penales2 ?? ''}"
+                           data-match="${match.id}" data-campo="penales2"
+                           class="elim-input w-12 px-1 py-1 border border-gray-300 rounded text-center">
+                </div>` : ''}
+            </div>
+        `;
+    }).join('');
+    
+    document.querySelectorAll(`#${containerId} .elim-input`).forEach(input => {
+        input.addEventListener('change', (e) => {
+            saveMarcadorElim(e.target.dataset.match, e.target.dataset.campo, e.target.value);
+        });
+    });
+}
+
+async function saveMarcadorElim(matchId, campo, valor) {
+    if (!userData.marcadores_eliminatorias) userData.marcadores_eliminatorias = {};
+    if (!userData.marcadores_eliminatorias[matchId]) userData.marcadores_eliminatorias[matchId] = {};
+    
+    userData.marcadores_eliminatorias[matchId][campo] = valor === '' ? null : parseInt(valor);
+    await supabaseClient.from('participantes').update({ marcadores_eliminatorias: userData.marcadores_eliminatorias }).eq('id', userData.id);
+    showSaveStatus();
+}
+
+// TAB 5: RANKING realTime
+async function renderRanking() {
+    const { data: participantes, error } = await supabaseClient
+        .from('participantes')
+        .select('nombre, puntos_total')
+        .order('puntos_total', { ascending: false })
+        .order('nombre', { ascending: true });
+    
+    if (error) {
+        console.error('Error loading ranking:', error);
+        return;
+    }
+    
+    const container = document.getElementById('rankingContainer');
+    if (!participantes || participantes.length === 0) {
+        container.innerHTML = '<div class="p-8 text-center text-gray-500">Aún no hay participantes</div>';
+        return;
+    }
+    
+    container.innerHTML = participantes.map((p, i) => {
+        const isCurrentUser = p.nombre === userData.nombre;
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '';
+        return `
+            <div class="p-4 flex items-center justify-between ${isCurrentUser ? 'bg-emerald-50' : 'hover:bg-gray-50'} transition">
+                <div class="flex items-center gap-4">
+                    <div class="text-2xl font-bold text-gray-400 w-12 text-center">${i + 1}</div>
+                    <div>
+                        <p class="font-semibold text-gray-900 ${isCurrentUser ? 'text-emerald-700' : ''}">${p.nombre} ${medal}</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-2xl font-bold text-gray-900">${p.puntos_total || 0}</p>
+                    <p class="text-xs text-gray-500">puntos</p>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function subscribeToRealtime() {
+    supabaseClient
+        .channel('ranking')
+        .on('postgres_changes', 
+            { event: '*', schema: 'public', table: 'participantes' }, 
+            () => {
+                renderRanking();
+                loadUserPoints();
+            }
+        )
+        .on('postgres_changes',
+            { event: '*', schema: 'public', table: 'resultados_reales' },
+            async () => {
+                await loadResultadosReales();
+                renderGrupos();
+                renderEliminatorias();
+            }
+        )
+        .subscribe();
+}
+
+async function loadUserPoints() {
+    const { data } = await supabaseClient.from('participantes').select('puntos_total').eq('id', userData.id).single();
+    if (data) {
+        document.getElementById('userPoints').textContent = data.puntos_total || 0;
+    }
+}
+
+// TAB 6: ADMIN - cargar resultados reales y recalcular
+function updateAdminPartidos() {
+    const fase = document.getElementById('adminFase').value;
+    const select = document.getElementById('adminPartido');
+    select.innerHTML = '<option value="">Seleccionar...</option>';
+    
+    let filtered = [];
+    if (fase === 'grupos') {
+        filtered = allMatches;
+    } else {
+        const bracket = generateBracketFromGroups();
+        if (fase === 'dieci') filtered = bracket.dieci16;
+        if (fase === 'octavos') filtered = bracket.octavos;
+        if (fase === 'cuartos') filtered = bracket.cuartos;
+        if (fase === 'semis') filtered = bracket.semis;
+        if (fase === 'final') filtered = bracket.final;
+    }
+    
+    filtered.forEach(match => {
+        const grupo = match.grupo ? `Grupo ${match.grupo}: ` : '';
+        select.innerHTML += `<option value="${match.id}">${grupo}${match.equipo1} vs ${match.equipo2}</option>`;
+    });
+    
+    document.getElementById('adminMatchForm').classList.add('hidden');
+}
+
+function loadAdminMatch() {
+    const matchId = document.getElementById('adminPartido').value;
+    if (!matchId) {
+        document.getElementById('adminMatchForm').classList.add('hidden');
+        return;
+    }
+    
+    const fase = document.getElementById('adminFase').value;
+    let match;
+    
+    if (fase === 'grupos') {
+        match = allMatches.find(m => m.id == matchId);
+    } else {
+        const bracket = generateBracketFromGroups();
+        if (fase === 'dieci') match = bracket.dieci16.find(m => m.id == matchId);
+        if (fase === 'octavos') match = bracket.octavos.find(m => m.id == matchId);
+        if (fase === 'cuartos') match = bracket.cuartos.find(m => m.id == matchId);
+        if (fase === 'semis') match = bracket.semis.find(m => m.id == matchId);
+        if (fase === 'final') match = bracket.final.find(m => m.id == matchId);
+    }
+    
+    if (match) {
+        document.getElementById('adminEquipo1').textContent = match.equipo1;
+        document.getElementById('adminEquipo2').textContent = match.equipo2;
+        document.getElementById('adminMatchForm').classList.remove('hidden');
+        
+        if (fase !== 'grupos') {
+            document.getElementById('adminPenales').classList.remove('hidden');
+        } else {
+            document.getElementById('adminPenales').classList.add('hidden');
+        }
+        
+        const existing = allResults.find(r => r.match_id == matchId);
+        if (existing) {
+            document.getElementById('adminGoles1').value = existing.goles1;
+            document.getElementById('adminGoles2').value = existing.goles2;
+            if (existing.penales1 != null) document.getElementById('adminPenal1').value = existing.penales1;
+            if (existing.penales2 != null) document.getElementById('adminPenal2').value = existing.penales2;
+        } else {
+            document.getElementById('adminGoles1').value = '';
+            document.getElementById('adminGoles2').value = '';
+            document.getElementById('adminPenal1').value = '';
+            document.getElementById('adminPenal2').value = '';
+        }
+    }
+}
+
+async function saveResultadoReal() {
+    const matchId = parseInt(document.getElementById('adminPartido').value);
+    const goles1 = parseInt(document.getElementById('adminGoles1').value);
+    const goles2 = parseInt(document.getElementById('adminGoles2').value);
+    
+    if (isNaN(goles1) || isNaN(goles2)) {
+        alert('Ingresa ambos marcadores');
+        return;
+    }
+    
+    const fase = document.getElementById('adminFase').value;
+    let match;
+    
+    if (fase === 'grupos') {
+        match = allMatches.find(m => m.id === matchId);
+    } else {
+        const bracket = generateBracketFromGroups();
+        if (fase === 'dieci') match = bracket.dieci16.find(m => m.id === matchId);
+        if (fase === 'octavos') match = bracket.octavos.find(m => m.id === matchId);
+        if (fase === 'cuartos') match = bracket.cuartos.find(m => m.id === matchId);
+        if (fase === 'semis') match = bracket.semis.find(m => m.id === matchId);
+        if (fase === 'final') match = bracket.final.find(m => m.id === matchId);
+    }
+    
+    const { error } = await supabaseClient
+        .from('resultados_reales')
+        .upsert({
+            match_id: matchId,
+            equipo1: match.equipo1,
+            equipo2: match.equipo2,
+            goles1: goles1,
+            goles2: goles2,
+            penales1: document.getElementById('adminPenal1').value ? parseInt(document.getElementById('adminPenal1').value) : null,
+            penales2: document.getElementById('adminPenal2').value ? parseInt(document.getElementById('adminPenal2').value) : null,
+            fase: fase,
+            grupo: match.grupo || null
+        });
+    
+    if (error) {
+        alert('Error al guardar: ' + error.message);
+        return;
+    }
+    
+    await recalcularTodos();
+    alert('✅ Resultado guardado y puntos recalculados');
+}
+
+async function recalcularTodos() {
+    try {
+        document.getElementById('loadingData').classList.remove('hidden');
+        const { data: resultados } = await supabaseClient.from('resultados_reales').select('*');
+        const { data: participantes } = await supabaseClient.from('participantes').select('*');
+        
+        for (const participante of participantes) {
+            let puntosGrupos = 0;
+            let puntosElim = 0;
+            let puntosPred = 0;
+            
+            // Calcular puntos de grupos: 3 ganador/empate + 2 exacto + 1 goles c/u
+            if (participante.marcadores_grupos && resultados) {
+                Object.keys(participante.marcadores_grupos).forEach(matchId => {
+                    const pred = participante.marcadores_grupos[matchId];
+                    const real = resultados.find(r => r.match_id == matchId);
+                    if (real && pred.goles1 != null && pred.goles2 != null) {
+                        const predGanador = pred.goles1 > pred.goles2 ? 1 : pred.goles1 < pred.goles2 ? 2 : 0;
+                        const realGanador = real.goles1 > real.goles2 ? 1 : real.goles1 < real.goles2 ? 2 : 0;
+                        if (predGanador === realGanador) puntosGrupos += 3;
+                        if (pred.goles1 === real.goles1 && pred.goles2 === real.goles2) puntosGrupos += 2;
+                        if (pred.goles1 === real.goles1) puntosGrupos += 1;
+                        if (pred.goles2 === real.goles2) puntosGrupos += 1;
+                    }
+                });
+            }
+            
+            // Calcular puntos de clasificados: 4 por acierto
+            if (participante.clasificados && resultados) {
+                const gruposReales = calcularClasificadosReales(resultados);
+                Object.keys(participante.clasificados).forEach(grupo => {
+                    const pred = participante.clasificados[grupo];
+                    const real = gruposReales[grupo];
+                    if (real) {
+                        if (pred.primero === real.primero || pred.primero === real.segundo) puntosPred += 4;
+                        if (pred.segundo === real.primero || pred.segundo === real.segundo) puntosPred += 4;
+                    }
+                });
+            }
+            
+            // Calcular puntos eliminatorias: 5 avanza + 3 resultado + 3 exacto + 2 penales
+            if (participante.marcadores_eliminatorias && resultados) {
+                Object.keys(participante.marcadores_eliminatorias).forEach(matchId => {
+                    const pred = participante.marcadores_eliminatorias[matchId];
+                    const real = resultados.find(r => r.match_id == matchId);
+                    if (real && pred.goles1 != null && pred.goles2 != null) {
+                        const predGanador = pred.goles1 > pred.goles2 ? 1 : pred.goles1 < pred.goles2 ? 2 : 0;
+                        const realGanador = real.goles1 > real.goles2 ? 1 : real.goles1 < real.goles2 ? 2 : 0;
+                        if (predGanador === realGanador) puntosElim += 5;
+                        if (pred.goles1 === real.goles1 && pred.goles2 === real.goles2) puntosElim += 3;
+                        if (predGanador === realGanador) puntosElim += 3;
+                        if (pred.penales1 != null && pred.penales2 != null && real.penales1 != null && real.penales2 != null) {
+                            if (pred.penales1 === real.penales1 && pred.penales2 === real.penales2) puntosElim += 2;
+                        }
+                    }
+                });
+            }
+            
+            const totalPuntos = puntosGrupos + puntosElim + puntosPred;
+            
+            await supabaseClient
+                .from('participantes')
+                .update({ puntos_total: totalPuntos })
+                .eq('id', participante.id);
+        }
+        
+        await loadUserPoints();
+        await renderRanking();
+        document.getElementById('loadingData').classList.add('hidden');
+    } catch (error) {
+        console.error('Error recalculando:', error);
+        alert('Error al recalcular puntos');
+        document.getElementById('loadingData').classList.add('hidden');
+    }
+}
+
+function calcularClasificadosReales(resultados) {
+    const tabla = {};
+    Object.keys(GRUPOS).forEach(grupo => {
+        tabla[grupo] = {};
+        GRUPOS[grupo].forEach(eq => {
+            tabla[grupo][eq] = { pj: 0, pts: 0, gf: 0, gc: 0 };
+        });
+    });
+    
+    resultados.filter(r => r.fase === 'grupos').forEach(r => {
+        if (!tabla[r.grupo]) return;
+        const t1 = tabla[r.grupo][r.equipo1];
+        const t2 = tabla[r.grupo][r.equipo2];
+        if (!t1 || !t2) return;
+        
+        t1.pj++; t2.pj++;
+        t1.gf += r.goles1; t1.gc += r.goles2;
+        t2.gf += r.goles2; t2.gc += r.goles1;
+        
+        if (r.goles1 > r.goles2) t1.pts += 3;
+        else if (r.goles2 > r.goles1) t2.pts += 3;
+        else { t1.pts += 1; t2.pts += 1; }
+    });
+    
+    const clasificados = {};
+    Object.keys(GRUPOS).forEach(grupo => {
+        const equipos = Object.entries(tabla[grupo])
+            .map(([eq, stats]) => ({ equipo: eq, ...stats, dg: stats.gf - stats.gc }))
+            .sort((a, b) => b.pts - a.pts || b.dg - a.dg || b.gf - a.gf);
+        clasificados[grupo] = {
+            primero: equipos[0]?.equipo,
+            segundo: equipos[1]?.equipo
+        };
+    });
+    
+    return clasificados;
+}
+
+// Auto-login si hay nombre en localStorage
+window.addEventListener('load', () => {
+    const saved = localStorage.getItem('polla2026_user');
+    if (saved) {
+        document.getElementById('nicknameInput').value = saved;
+    }
+});
+</script>
+
+<!-- SQL Schema Actualizado -->
+<!--
+CREATE TABLE participantes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nombre text UNIQUE NOT NULL,
+  predicciones jsonb DEFAULT '{}'::jsonb,
+  clasificados jsonb DEFAULT '{}'::jsonb,
+  marcadores_grupos jsonb DEFAULT '{}'::jsonb,
+  marcadores_eliminatorias jsonb DEFAULT '{}'::jsonb,
+  puntos_total int DEFAULT 0,
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE resultados_reales (
+  match_id int PRIMARY KEY,
+  equipo1 text NOT NULL,
+  equipo2 text NOT NULL,
+  goles1 int,
+  goles2 int,
+  penales1 int,
+  penales2 int,
+  fase text,
+  grupo text,
+  fecha timestamptz DEFAULT now()
+);
+-->
+
+<script>(function(){document.addEventListener("click",function(e){var a=e.target.closest("[data-product-id]");if(!a)return;e.preventDefault();var pid=a.getAttribute("data-product-id");if(pid)parent.postMessage({type:"ecto-artifact-link-click",productId:pid},"*")})})();</script>
+</body>
+</html>
